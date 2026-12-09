@@ -171,8 +171,6 @@ def main():
         # unreachable pocket exhaust in a few layers.
         start = 1 << (size - 1 - s_pos)
         goal = 1 << (size - 1 - e_pos)
-        seen_a = start
-        seen_b = goal
         front_a = start
         front_b = goal
         free_a = open_mask ^ start
@@ -180,22 +178,24 @@ def main():
         dist_a = 0
         dist_b = 0
         result = -1
+        # Each side's seen set is open_mask ^ free_* and front_* is a
+        # subset of open_mask, so a front bit missing from the other
+        # side's free set is exactly a meeting bit; this avoids keeping
+        # and OR-ing separate seen masks on every layer.
         while front_a and front_b:
             dist_a += 1
             front_a = ((front_a << 1) | (front_a >> 1) | (front_a << width) | (front_a >> width)) & free_a
-            if front_a & seen_b:
+            if (front_a & free_b) != front_a:
                 result = dist_a + dist_b
                 break
-            seen_a |= front_a
             free_a ^= front_a
             if not front_a:
                 break
             dist_b += 1
             front_b = ((front_b << 1) | (front_b >> 1) | (front_b << width) | (front_b >> width)) & free_b
-            if front_b & seen_a:
+            if (front_b & free_a) != front_b:
                 result = dist_a + dist_b
                 break
-            seen_b |= front_b
             free_b ^= front_b
         append(result)
     out_name = name[:-3] + ".out" if name.endswith(".in") else name + ".out"
